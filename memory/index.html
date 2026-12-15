@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="../assets/arcade.js"></script>
 <script src="../metrics.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Memory</title>
@@ -256,17 +257,12 @@
     return out;
   }
   function loadBest() {
-    let raw = null;
-    try {
-      const stored = window.localStorage.getItem(KEY);
-      if (stored) raw = JSON.parse(stored);
-    } catch (_) { return bestData; }
-    bestData = normaliseBest(raw);
+    bestData = normaliseBest(Arcade.store.load(KEY, null));
     return bestData;
   }
   function saveBest(n, v) {
     bestData[n] = v;
-    try { window.localStorage.setItem(KEY, JSON.stringify(bestData)); } catch (_) {}
+    Arcade.store.save(KEY, bestData);
   }
   function announce(text) { announceEl.textContent = text; }
   function updateStats() {
@@ -414,16 +410,7 @@
     draw();
   }
 
-  function roundRect(x, y, w, h, r) {
-    const rad = Math.min(r, w / 2, h / 2);
-    ctx.beginPath();
-    ctx.moveTo(x + rad, y);
-    ctx.arcTo(x + w, y, x + w, y + h, rad);
-    ctx.arcTo(x + w, y + h, x, y + h, rad);
-    ctx.arcTo(x, y + h, x, y, rad);
-    ctx.arcTo(x, y, x + w, y, rad);
-    ctx.closePath();
-  }
+  const roundRect = (x, y, w, h, r) => Arcade.roundRect(ctx, x, y, w, h, r);
 
   // Flat palette fill, thick ink outline and a two-tone top band — the same
   // construction used by the arcade thumbnail illustrations.
@@ -648,23 +635,6 @@
 })();
 </script>
 
-<script>
-(() => {
-  const btn = document.getElementById("lights");
-  if (!btn) return;
-  const KEY = "arcade.theme.v1";
-  function setTheme(theme) {
-    document.body.dataset.theme = theme;
-    btn.setAttribute("aria-checked", String(theme === "light"));
-    try { localStorage.setItem(KEY, theme); } catch (_) {}
-  }
-  let saved = "dark";
-  try { saved = localStorage.getItem(KEY) || "dark"; } catch (_) {}
-  setTheme(saved === "light" ? "light" : "dark");
-  btn.addEventListener("click", () => {
-    setTheme(document.body.dataset.theme === "dark" ? "light" : "dark");
-  });
-})();
-</script>
+<script>Arcade.theme.init(document.getElementById("lights"));</script>
 </body>
 </html>
