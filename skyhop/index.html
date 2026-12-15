@@ -110,6 +110,7 @@
     </div>
     <div class="actions">
       <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights"><span class="stick" aria-hidden="true"></span></button>
+      <button id="muteBtn" type="button" aria-pressed="false" aria-label="Mute sound">🔊</button>
       <a class="back" href="../index.html" aria-label="Back to arcade">← Arcade</a>
       <button id="pauseBtn" type="button" aria-pressed="false">Pause</button>
       <button id="newBtn" class="primary" type="button">New game</button>
@@ -316,6 +317,7 @@
       if (!p.passed && p.x + PIPE_W < BIRD_X - BIRD_R) {
         p.passed = true;
         score++;
+        Arcade.audio.beep("score");
         pops.push({ x: BIRD_X + 14, y: bird.y - 14, life: 1 });
         updateStats();
         announce("Score " + score);
@@ -323,6 +325,7 @@
       const top = { x: p.x + 2, y: -10, w: PIPE_W - 4, h: p.gapY + 10 };
       const bottom = { x: p.x + 2, y: p.gapY + GAP, w: PIPE_W - 4, h: GROUND - p.gapY - GAP + 10 };
       if (overlaps(box, top) || overlaps(box, bottom)) {
+        Arcade.audio.beep("lose");
         gameOver = true;
         announce("Game over. Score " + score);
       }
@@ -331,6 +334,7 @@
 
     if (bird.y + BIRD_R >= GROUND || bird.y - BIRD_R <= 0) {
       bird.y = Math.max(BIRD_R, Math.min(GROUND - BIRD_R, bird.y));
+      Arcade.audio.beep("lose");
       gameOver = true;
       announce("Game over. Score " + score);
     }
@@ -626,6 +630,6 @@
 })();
 </script>
 
-<script>Arcade.theme.init(document.getElementById("lights"));</script>
+<script>Arcade.theme.init(document.getElementById("lights"));Arcade.audio.initMute(document.getElementById("muteBtn"));</script>
 </body>
 </html>

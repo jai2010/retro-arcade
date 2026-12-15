@@ -605,6 +605,7 @@
     </div>
     <div class="actions">
       <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights"><span class="stick" aria-hidden="true"></span></button>
+      <button id="muteBtn" type="button" aria-pressed="false" aria-label="Mute sound">🔊</button>
       <a class="back" href="../index.html" aria-label="Back to arcade">← Arcade</a>
       <button id="pauseBtn" type="button" aria-pressed="false">Pause</button>
       <button id="newBtn" class="primary" type="button">New game</button>
@@ -911,6 +912,7 @@
   function splitAsteroid(a, index) {
     asteroids.splice(index, 1);
     score += POINTS[a.size];
+    Arcade.audio.beep("hit");
     addBurst(a.x, a.y, 10 + a.size * 4, [C.ink, C.accent, C.teal]);
     if (a.size > 1) {
       const base = Math.atan2(a.vy, a.vx);
@@ -928,6 +930,7 @@
   }
 
   function hitShip() {
+    Arcade.audio.beep("lose");
     lives--;
     addBurst(ship.x, ship.y, 22, [C.accent, C.ink, C.teal]);
     ship.alive = false;
@@ -1051,7 +1054,7 @@
       }
     }
 
-    if (asteroids.length === 0) spawnWave();
+    if (asteroids.length === 0) { Arcade.audio.beep("clear"); spawnWave(); }
   }
 
   // Rounded pills used for highlights on the chunky paper shapes.
@@ -1463,6 +1466,6 @@
 })();
 </script>
 
-<script>Arcade.theme.init(document.getElementById("lights"));</script>
+<script>Arcade.theme.init(document.getElementById("lights"));Arcade.audio.initMute(document.getElementById("muteBtn"));</script>
 </body>
 </html>

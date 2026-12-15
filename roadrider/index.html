@@ -110,6 +110,7 @@
     </div>
     <div class="actions">
       <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights"><span class="stick" aria-hidden="true"></span></button>
+      <button id="muteBtn" type="button" aria-pressed="false" aria-label="Mute sound">🔊</button>
       <a class="back" href="../index.html" aria-label="Back to arcade">← Arcade</a>
       <button id="pauseBtn" type="button" aria-pressed="false">Pause</button>
       <button id="newBtn" class="primary" type="button">New game</button>
@@ -307,6 +308,7 @@
       o.spin = (o.lane > rider.lane ? 1 : -1) * 7;
       if (!hit) rider.kickSide = o.lane > rider.lane ? 1 : -1;
       scoreF += 50;
+      Arcade.audio.beep("score");
       kicks++;
       pops.push({ x: o.x, y: o.y - 12, life: 1, text: "+50" });
       hit = true;
@@ -384,6 +386,7 @@
       o.y += speed * (o.fast ? 1.18 : 1) * dt;
       const ob = { x: o.x - o.w / 2, y: o.y - o.h / 2, w: o.w, h: o.h };
       if (overlaps(box, ob)) {
+        Arcade.audio.beep("lose");
         gameOver = true;
         announce("Game over. Score " + score);
       }
@@ -818,6 +821,6 @@
 })();
 </script>
 
-<script>Arcade.theme.init(document.getElementById("lights"));</script>
+<script>Arcade.theme.init(document.getElementById("lights"));Arcade.audio.initMute(document.getElementById("muteBtn"));</script>
 </body>
 </html>

@@ -110,6 +110,7 @@
     </div>
     <div class="actions">
       <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights"><span class="stick" aria-hidden="true"></span></button>
+      <button id="muteBtn" type="button" aria-pressed="false" aria-label="Mute sound">🔊</button>
       <a class="back" href="../index.html" aria-label="Back to arcade">← Arcade</a>
       <button id="pauseBtn" type="button" aria-pressed="false">Pause</button>
       <button id="newBtn" class="primary" type="button">New game</button>
@@ -400,6 +401,8 @@
         const accuracy = 1 - Math.min(1, Math.abs(lander.x - (padX + padW / 2)) / (padW / 2));
         score = Math.round(200 + lander.fuel * 2 + accuracy * 120 + (1 - Math.abs(lander.vy) / 40) * 60);
         landed = true;
+        if (level === LEVELS.length) Arcade.audio.beep("win");
+        else Arcade.audio.beep("score");
         lander.vx = 0; lander.vy = 0;
         puff(lander.x, contact.y, 18, "#3f9b91");
         announce("Landed! Score " + score);
@@ -408,6 +411,7 @@
           setTimeout(() => { demo = false; startLevel(1); announce("Your turn"); }, 1400);
         }
       } else {
+        Arcade.audio.beep("lose");
         gameOver = true;
         lander.thrusting = false;
         puff(lander.x, contact.y, 26, "#e5724c");
@@ -793,6 +797,6 @@
 })();
 </script>
 
-<script>Arcade.theme.init(document.getElementById("lights"));</script>
+<script>Arcade.theme.init(document.getElementById("lights"));Arcade.audio.initMute(document.getElementById("muteBtn"));</script>
 </body>
 </html>

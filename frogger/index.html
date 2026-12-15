@@ -452,6 +452,7 @@
     </div>
     <div class="actions">
       <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights"><span class="stick" aria-hidden="true"></span></button>
+      <button id="muteBtn" type="button" aria-pressed="false" aria-label="Mute sound">🔊</button>
       <a class="back" href="../index.html" aria-label="Back to arcade">← Arcade</a>
       <button id="pauseBtn" type="button" aria-pressed="false">Pause</button>
       <button id="newBtn" class="primary" type="button">New game</button>
@@ -649,6 +650,7 @@
 
   function loseLife(reason) {
     if (lifeLost || gameOver) return;
+    Arcade.audio.beep("lose");
     lifeLost = true;
     lives -= 1;
     updateStats();
@@ -703,6 +705,7 @@
       if (idx >= 0 && !homes[idx]) {
         homes[idx] = true;
         score += 100;
+        Arcade.audio.beep("score");
         if (countHomes() === HOME_COLS.length) {
           level += 1;
           score += 250;
@@ -1160,6 +1163,6 @@
 })();
 </script>
 
-<script>Arcade.theme.init(document.getElementById("lights"));</script>
+<script>Arcade.theme.init(document.getElementById("lights"));Arcade.audio.initMute(document.getElementById("muteBtn"));</script>
 </body>
 </html>

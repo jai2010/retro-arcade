@@ -550,6 +550,7 @@
     </div>
     <div class="actions">
       <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights"><span class="stick" aria-hidden="true"></span></button>
+      <button id="muteBtn" type="button" aria-pressed="false" aria-label="Mute sound">🔊</button>
       <a class="back" href="../index.html" aria-label="Back to arcade">← Arcade</a>
       <button id="pauseBtn" type="button" aria-pressed="false">Pause</button>
       <button id="newBtn" class="primary" type="button">New game</button>
@@ -759,6 +760,7 @@
 
   function point(toYou) {
     if (toYou) scoreYou++; else scoreAi++;
+    Arcade.audio.beep("score");
     lastPointToYou = toYou;
     updateHud();
     announce(toYou ? "Point to you" : "Point to AI");
@@ -853,6 +855,7 @@
   }
 
   function bounce(centerY, dir) {
+    Arcade.audio.beep("move");
     const hit = clamp((ball.y - centerY) / (padH / 2), -1, 1);
     const angle = hit * MAX_ANGLE;
     ball.speed = Math.min(baseSpeed * MAX_SPEED_FACTOR, ball.speed * 1.045);
@@ -1143,6 +1146,6 @@
 })();
 </script>
 
-<script>Arcade.theme.init(document.getElementById("lights"));</script>
+<script>Arcade.theme.init(document.getElementById("lights"));Arcade.audio.initMute(document.getElementById("muteBtn"));</script>
 </body>
 </html>

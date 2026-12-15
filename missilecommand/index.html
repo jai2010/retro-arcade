@@ -110,6 +110,7 @@
     </div>
     <div class="actions">
       <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights"><span class="stick" aria-hidden="true"></span></button>
+      <button id="muteBtn" type="button" aria-pressed="false" aria-label="Mute sound">🔊</button>
       <a class="back" href="../index.html" aria-label="Back to arcade">← Arcade</a>
       <button id="pauseBtn" type="button" aria-pressed="false">Pause</button>
       <button id="newBtn" class="primary" type="button">New game</button>
@@ -344,6 +345,7 @@
         explode(Math.max(6, Math.min(W - 6, m.x)), GROUND - 2, 20, 1);
         incoming.splice(i, 1);
         if (!cities.some(c => c.alive)) {
+          Arcade.audio.beep("lose");
           gameOver = true;
           announce("Game over. Score " + score);
         }
@@ -372,6 +374,7 @@
         if (Math.hypot(m.x - blast.x, m.y - blast.y) <= blast.r + 3) {
           m.dead = true;
           score += 25;
+          Arcade.audio.beep("score");
           addPopup(m.x, m.y - 8, "+25", "#e5724c");
           if (blast.depth < 2) explode(m.x, m.y, 17, blast.depth + 1);
         }
@@ -640,6 +643,6 @@
 })();
 </script>
 
-<script>Arcade.theme.init(document.getElementById("lights"));</script>
+<script>Arcade.theme.init(document.getElementById("lights"));Arcade.audio.initMute(document.getElementById("muteBtn"));</script>
 </body>
 </html>

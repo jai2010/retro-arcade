@@ -449,6 +449,7 @@
     </div>
     <div class="actions">
       <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights"><span class="stick" aria-hidden="true"></span></button>
+      <button id="muteBtn" type="button" aria-pressed="false" aria-label="Mute sound">🔊</button>
       <a class="back" href="../index.html" aria-label="Back to arcade">← Arcade</a>
       <button id="newBtn" class="primary" type="button">New game</button>
     </div>
@@ -676,6 +677,7 @@
     if (!changed) return;
 
     score += gained;
+    if (gained) Arcade.audio.beep("score");
     moves++;
     const spawn = spawnTile();
     updateStats();
@@ -694,6 +696,7 @@
   // not cover tiles that are still sliding.
   function finalizeMove() {
     if (!wonAck && reached2048()) {
+      Arcade.audio.beep("win");
       state = "won";
       overlayAction = "continue";
       announce("You reached 2048. Keep playing or start a new game.");
@@ -1011,6 +1014,6 @@
 })();
 </script>
 
-<script>Arcade.theme.init(document.getElementById("lights"));</script>
+<script>Arcade.theme.init(document.getElementById("lights"));Arcade.audio.initMute(document.getElementById("muteBtn"));</script>
 </body>
 </html>

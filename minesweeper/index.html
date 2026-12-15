@@ -137,6 +137,7 @@
     </div>
     <div class="actions">
       <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights"><span class="stick" aria-hidden="true"></span></button>
+      <button id="muteBtn" type="button" aria-pressed="false" aria-label="Mute sound">🔊</button>
       <a class="back" href="../index.html" aria-label="Back to arcade">← Arcade</a>
       <button id="pauseBtn" type="button" aria-pressed="false">Pause</button>
       <button id="newBtn" class="primary" type="button">New game</button>
@@ -381,6 +382,7 @@
   }
 
   function lose() {
+    Arcade.audio.beep("lose");
     phase = "over";
     for (let r = 0; r < GRID; r++) {
       for (let c = 0; c < GRID; c++) {
@@ -393,6 +395,7 @@
   }
 
   function win() {
+    Arcade.audio.beep("win");
     phase = "won";
     for (let r = 0; r < GRID; r++) {
       for (let c = 0; c < GRID; c++) {
@@ -419,6 +422,7 @@
     if (cell.revealed || cell.flagged) return;
     if (phase === "idle") { placeMines(r, c); phase = "playing"; announce("Game started."); }
     if (cell.mine) { cell.revealed = true; lose(); return; }
+    Arcade.audio.beep("move");
 
     const stack = [[r, c]];
     while (stack.length) {
@@ -739,6 +743,6 @@
 })();
 </script>
 
-<script>Arcade.theme.init(document.getElementById("lights"));</script>
+<script>Arcade.theme.init(document.getElementById("lights"));Arcade.audio.initMute(document.getElementById("muteBtn"));</script>
 </body>
 </html>

@@ -573,6 +573,7 @@
     </div>
     <div class="actions">
       <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights"><span class="stick" aria-hidden="true"></span></button>
+      <button id="muteBtn" type="button" aria-pressed="false" aria-label="Mute sound">🔊</button>
       <a class="back" href="../index.html" aria-label="Back to arcade">← Arcade</a>
       <button id="pauseBtn" type="button" aria-pressed="false">Pause</button>
       <button id="newBtn" class="primary" type="button">New game</button>
@@ -985,6 +986,7 @@
   }
 
   function loseLife(resetFormation) {
+    Arcade.audio.beep("lose");
     lives--;
     invuln = 1.4;
     bullets = [];
@@ -1005,6 +1007,7 @@
   }
 
   function nextWave() {
+    Arcade.audio.beep("clear");
     wave++;
     spawnAliens();
     shields = buildShields();
@@ -1098,6 +1101,7 @@
           a.alive = false;
           const points = [40, 30, 20, 10][a.row];
           score += points;
+          Arcade.audio.beep("hit");
           burst(alienX(a) + ALIEN_W / 2, alienY(a) + ALIEN_H / 2, a.color, 7);
           popup("+" + points, alienX(a) + ALIEN_W / 2, alienY(a), C.accentDark);
           updateStats();
@@ -1498,6 +1502,6 @@
 })();
 </script>
 
-<script>Arcade.theme.init(document.getElementById("lights"));</script>
+<script>Arcade.theme.init(document.getElementById("lights"));Arcade.audio.initMute(document.getElementById("muteBtn"));</script>
 </body>
 </html>

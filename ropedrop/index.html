@@ -110,6 +110,7 @@
     </div>
     <div class="actions">
       <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights"><span class="stick" aria-hidden="true"></span></button>
+      <button id="muteBtn" type="button" aria-pressed="false" aria-label="Mute sound">🔊</button>
       <a class="back" href="../index.html" aria-label="Back to arcade">← Arcade</a>
       <button id="pauseBtn" type="button" aria-pressed="false">Pause</button>
       <button id="newBtn" class="primary" type="button">New game</button>
@@ -433,6 +434,7 @@
       if (!s.taken && Math.hypot(candy.x - s.x, candy.y - s.y) < CANDY_R + 10) {
         s.taken = true;
         score++;
+        Arcade.audio.beep("score");
         updateStats();
         announce("Star collected. " + score + " total");
       }
@@ -443,6 +445,7 @@
       if (levelIndex === LEVELS.length - 1) finishRun();
       else {
         overlay = "clear";
+        Arcade.audio.beep("win");
         announce("Level clear. Tap to continue");
       }
       overlayLock = 0.35;
@@ -454,6 +457,7 @@
       stillTime = speed < 0.16 ? stillTime + dt : 0;
       if (stillTime > 1.2) {
         overlay = "retry";
+        Arcade.audio.beep("lose");
         overlayLock = 0.35;
         announce("Try this level again");
       }
@@ -462,6 +466,7 @@
 
   function finishRun() {
     overlay = "win";
+    Arcade.audio.beep("win");
     const ms = Math.round(elapsed * 1000);
     let record = false;
     if (!Number.isFinite(best.cuts) || cuts < best.cuts || (cuts === best.cuts && ms < best.ms)) {
@@ -838,6 +843,6 @@
 })();
 </script>
 
-<script>Arcade.theme.init(document.getElementById("lights"));</script>
+<script>Arcade.theme.init(document.getElementById("lights"));Arcade.audio.initMute(document.getElementById("muteBtn"));</script>
 </body>
 </html>

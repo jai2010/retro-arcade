@@ -110,6 +110,7 @@
     </div>
     <div class="actions">
       <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights"><span class="stick" aria-hidden="true"></span></button>
+      <button id="muteBtn" type="button" aria-pressed="false" aria-label="Mute sound">🔊</button>
       <a class="back" href="../index.html" aria-label="Back to arcade">← Arcade</a>
       <button id="pauseBtn" type="button" aria-pressed="false">Pause</button>
       <button id="newBtn" class="primary" type="button">New game</button>
@@ -508,6 +509,7 @@
       if (moved > 24 || Math.abs(b.a) > 0.55 || b.y > GROUND - 4) {
         b.knocked = true;
         knocked++;
+        Arcade.audio.beep("score");
         pops.push({ x: b.x, y: b.y - 12, life: 1 });
         updateStats();
         announce("Block down. " + knocked + " of " + blocks.length);
@@ -550,10 +552,12 @@
     bird.active = false;
     if (knocked === blocks.length) {
       won = true;
+      Arcade.audio.beep("win");
       gameOver = true;
       updateStats();
       announce("You win! Score " + score);
     } else if (birdsLeft <= 0) {
+      Arcade.audio.beep("lose");
       gameOver = true;
       updateStats();
       announce("Out of birds. Score " + score);
@@ -1030,6 +1034,6 @@
 })();
 </script>
 
-<script>Arcade.theme.init(document.getElementById("lights"));</script>
+<script>Arcade.theme.init(document.getElementById("lights"));Arcade.audio.initMute(document.getElementById("muteBtn"));</script>
 </body>
 </html>

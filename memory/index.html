@@ -138,6 +138,7 @@
     </div>
     <div class="actions">
       <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights"><span class="stick" aria-hidden="true"></span></button>
+      <button id="muteBtn" type="button" aria-pressed="false" aria-label="Mute sound">🔊</button>
       <a class="back" href="../index.html" aria-label="Back to arcade">← Arcade</a>
       <button id="pauseBtn" type="button" aria-pressed="false">Pause</button>
       <button id="newBtn" class="primary" type="button">New game</button>
@@ -333,6 +334,7 @@
 
   function finish() {
     phase = "won";
+    if (level === LEVELS.length) Arcade.audio.beep("win");
     const best = bestData[level] || 0;
     if (best === 0 || moves < best) { saveBest(level, moves); newRecord = true; }
     updateStats();
@@ -347,6 +349,7 @@
     if (a.id === b.id) {
       a.matched = true; b.matched = true;
       matched++;
+      Arcade.audio.beep("score");
       announce("Match! " + matched + " of " + PAIRS + " pairs.");
       if (matched === PAIRS) finish();
     } else {
@@ -635,6 +638,6 @@
 })();
 </script>
 
-<script>Arcade.theme.init(document.getElementById("lights"));</script>
+<script>Arcade.theme.init(document.getElementById("lights"));Arcade.audio.initMute(document.getElementById("muteBtn"));</script>
 </body>
 </html>

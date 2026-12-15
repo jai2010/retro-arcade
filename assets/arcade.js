@@ -100,6 +100,18 @@
           t += note.d;
         }
       } catch (_) {}
+    },
+    // Bind a mute button: syncs icon + aria-pressed to the stored state,
+    // toggles on click. Null-safe so games without a button are fine.
+    initMute(btn) {
+      if (!btn) return;
+      const sync = () => {
+        btn.textContent = muted ? "🔇" : "🔊";
+        btn.setAttribute("aria-pressed", String(muted));
+        btn.setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
+      };
+      sync();
+      btn.addEventListener("click", () => { audio.setMuted(!muted); sync(); });
     }
   };
 

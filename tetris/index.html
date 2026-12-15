@@ -604,6 +604,7 @@
     </div>
     <div class="actions">
       <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights"><span class="stick" aria-hidden="true"></span></button>
+      <button id="muteBtn" type="button" aria-pressed="false" aria-label="Mute sound">🔊</button>
       <a class="back" href="../index.html" aria-label="Back to arcade">← Arcade</a>
       <button id="pauseBtn" type="button" aria-pressed="false">Pause</button>
       <button id="newBtn" class="primary" type="button">New game</button>
@@ -968,6 +969,7 @@
   }
 
   function lockPiece() {
+    Arcade.audio.beep("hit");
     for (const [x, y] of cellsAt(current.type, current.rot, current.x, current.y)) {
       if (y >= 0 && y < ROWS && x >= 0 && x < COLS) board[y][x] = COLORS[current.type];
     }
@@ -979,6 +981,7 @@
     }
 
     if (full.length) {
+      Arcade.audio.beep("clear");
       blast(full, snapshot);
       const points = [0, 100, 300, 500, 800][full.length] * level;
       score += points;
@@ -993,6 +996,7 @@
       const newLevel = Math.floor(lines / 10) + 1;
       if (newLevel > level) {
         level = newLevel;
+        Arcade.audio.beep("power");
         announce("Level " + level);
       }
     }
@@ -1353,6 +1357,6 @@
 })();
 </script>
 
-<script>Arcade.theme.init(document.getElementById("lights"));</script>
+<script>Arcade.theme.init(document.getElementById("lights"));Arcade.audio.initMute(document.getElementById("muteBtn"));</script>
 </body>
 </html>

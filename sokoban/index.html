@@ -136,6 +136,7 @@
     </div>
     <div class="actions">
       <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights"><span class="stick" aria-hidden="true"></span></button>
+      <button id="muteBtn" type="button" aria-pressed="false" aria-label="Mute sound">🔊</button>
       <a class="back" href="../index.html" aria-label="Back to arcade">← Arcade</a>
       <button id="pauseBtn" type="button" aria-pressed="false">Pause</button>
       <button id="newBtn" class="primary" type="button">New game</button>
@@ -340,6 +341,7 @@
       crate.x = bx;
       crate.y = by;
       pushes++;
+      Arcade.audio.beep("move");
       announce("Push");
     }
     player.x = nx;
@@ -349,6 +351,7 @@
     updateStats();
     if (solvedLevel()) {
       levelDone = true;
+      Arcade.audio.beep("win");
       if (level === LEVELS.length - 1) {
         finished = true;
         let record = false;
@@ -673,6 +676,6 @@
 })();
 </script>
 
-<script>Arcade.theme.init(document.getElementById("lights"));</script>
+<script>Arcade.theme.init(document.getElementById("lights"));Arcade.audio.initMute(document.getElementById("muteBtn"));</script>
 </body>
 </html>

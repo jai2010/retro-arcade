@@ -110,6 +110,7 @@
     </div>
     <div class="actions">
       <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights"><span class="stick" aria-hidden="true"></span></button>
+      <button id="muteBtn" type="button" aria-pressed="false" aria-label="Mute sound">🔊</button>
       <a class="back" href="../index.html" aria-label="Back to arcade">← Arcade</a>
       <button id="pauseBtn" type="button" aria-pressed="false">Pause</button>
       <button id="newBtn" class="primary" type="button">New game</button>
@@ -487,6 +488,7 @@
         if (car.y + 14 > terrainY(r.x) - r.r * 1.05 && Math.abs(car.vx) > 60) {
           r.hit = true;
           crashed = true;
+          Arcade.audio.beep("lose");
           crashReason = "Crash!";
           crashX = car.x;
           car.vx = 0; car.vy = 0; car.av = 0;
@@ -534,11 +536,13 @@
       if (Math.abs(car.y - terrainY(st.x)) < 80) {
         st.taken = true;
         bonus += 10;
+        Arcade.audio.beep("score");
         announce("Star +10 m");
       }
     }
     if (fuel <= 0 && Math.abs(car.vx) < 20 && !crashed) {
       crashed = true;
+      Arcade.audio.beep("lose");
       crashReason = "Out of fuel";
       announce("Out of fuel. Tap to retry");
     }
@@ -920,6 +924,6 @@
 })();
 </script>
 
-<script>Arcade.theme.init(document.getElementById("lights"));</script>
+<script>Arcade.theme.init(document.getElementById("lights"));Arcade.audio.initMute(document.getElementById("muteBtn"));</script>
 </body>
 </html>

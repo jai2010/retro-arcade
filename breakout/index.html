@@ -552,6 +552,7 @@
     </div>
     <div class="actions">
       <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights"><span class="stick" aria-hidden="true"></span></button>
+      <button id="muteBtn" type="button" aria-pressed="false" aria-label="Mute sound">🔊</button>
       <a class="back" href="../index.html" aria-label="Back to arcade">← Arcade</a>
       <button id="pauseBtn" type="button" aria-pressed="false">Pause</button>
       <button id="newBtn" class="primary" type="button">New game</button>
@@ -752,6 +753,7 @@
   }
 
   function levelUp() {
+    Arcade.audio.beep("clear");
     level++;
     speed = BASE_SPEED * (1 + (level - 1) * 0.12);
     buildBricks();
@@ -774,6 +776,7 @@
   }
 
   function hitBrick(brick) {
+    Arcade.audio.beep("hit");
     brick.alive = false;
     score += (ROWS - brick.row) * 10 * level;
     updateStats();
@@ -860,6 +863,7 @@
         const angle = rel * MAX_BOUNCE_ANGLE;
         ball.vx = speed * Math.sin(angle);
         ball.vy = -speed * Math.cos(angle);
+        Arcade.audio.beep("move");
       }
 
       if (ball.y - BALL_R > H) {
@@ -1148,6 +1152,6 @@
 })();
 </script>
 
-<script>Arcade.theme.init(document.getElementById("lights"));</script>
+<script>Arcade.theme.init(document.getElementById("lights"));Arcade.audio.initMute(document.getElementById("muteBtn"));</script>
 </body>
 </html>
