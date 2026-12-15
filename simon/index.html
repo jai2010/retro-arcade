@@ -878,6 +878,11 @@
     announce(paused ? "Paused" : "Resumed");
   }
 
+  // Auto-pause when the tab is hidden so background tabs do not keep playing.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && !paused) togglePause();
+  });
+
   document.querySelectorAll("[data-pad]").forEach(btn => {
     btn.addEventListener("click", () => {
       handlePad(Number(btn.dataset.pad));

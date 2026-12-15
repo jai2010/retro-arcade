@@ -799,6 +799,11 @@
     announce(paused ? "Paused" : "Resumed");
   }
 
+  // Auto-pause when the tab is hidden so background tabs do not keep playing.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && !paused) togglePause();
+  });
+
   // Tap, click or Space: start, resume, serve, or begin the next round.
   function primaryAction() {
     if (roundOver) { newGame(); return; }

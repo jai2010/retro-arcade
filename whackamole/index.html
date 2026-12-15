@@ -271,6 +271,11 @@
     announce(paused ? "Paused" : "Resumed");
   }
 
+  // Auto-pause when the tab is hidden so background tabs do not keep playing.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && !paused) togglePause();
+  });
+
   function spawnMole() {
     let next = Math.floor(Math.random() * GRID * GRID);
     if (next === lastMole) next = (next + 1 + Math.floor(Math.random() * (GRID * GRID - 1))) % (GRID * GRID);

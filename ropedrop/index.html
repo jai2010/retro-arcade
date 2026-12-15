@@ -828,6 +828,11 @@
     announce(paused ? "Paused" : "Resumed");
   }
 
+  // Auto-pause when the tab is hidden so background tabs do not keep playing.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && !paused) togglePause();
+  });
+
   pauseBtn.addEventListener("click", () => { togglePause(); canvas.focus({ preventScroll: true }); });
   document.getElementById("newBtn").addEventListener("click", reset);
   window.addEventListener("resize", resize);

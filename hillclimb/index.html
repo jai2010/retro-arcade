@@ -343,6 +343,11 @@
     announce(paused ? "Paused" : "Resumed");
   }
 
+  // Auto-pause when the tab is hidden so background tabs do not keep playing.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && !paused) togglePause();
+  });
+
   function flip() {
     if (crashed) { retry(); return; }
     if (paused) return;

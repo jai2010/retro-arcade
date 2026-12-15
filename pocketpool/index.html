@@ -323,6 +323,11 @@
     announce(paused ? "Paused" : "Resumed");
   }
 
+  // Auto-pause when the tab is hidden so background tabs do not keep playing.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && !paused) togglePause();
+  });
+
   function shoot() {
     if (paused || won || moving() || cueBall.potted) return;
     const speed = MIN_SPEED + power * (MAX_SPEED - MIN_SPEED);

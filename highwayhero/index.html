@@ -305,6 +305,11 @@
     announce(paused ? "Paused" : "Resumed");
   }
 
+  // Auto-pause when the tab is hidden so background tabs do not keep playing.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && !paused) togglePause();
+  });
+
   function spawn() {
     const free = [0, 1, 2, 3].filter(l => !cars.some(c => c.lane === l && c.y < CAR_H * 1.3));
     for (let i = free.length - 1; i > 0; i--) {
