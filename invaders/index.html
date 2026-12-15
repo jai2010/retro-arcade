@@ -937,6 +937,19 @@
 
   function descend() {
     formation.y += 12 + Math.min(wave, 5) * 2;
+    // Aliens crumble the bunkers they descend into.
+    for (const shield of shields) {
+      for (const cell of shield.cells) {
+        if (!cell.alive) continue;
+        for (const a of aliens) {
+          if (!a.alive) continue;
+          if (overlap(cell.x, cell.y, cell.w, cell.h, alienX(a), alienY(a), ALIEN_W, ALIEN_H)) {
+            erode(shield, cell.x + cell.w / 2, cell.y + cell.h / 2, 9);
+            break;
+          }
+        }
+      }
+    }
   }
 
   function dropBomb() {
