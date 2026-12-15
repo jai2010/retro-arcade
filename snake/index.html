@@ -136,6 +136,9 @@
   .chip b { color: var(--ink); font-variant-numeric: tabular-nums; }
   .chip.best b { color: var(--accent); }
 
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; }
+  .opt input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
   .board-wrap {
     position: relative;
     aspect-ratio: 1 / 1;
@@ -463,6 +466,7 @@
         <div class="chips">
           <span class="chip">Length <b id="length">3</b></span>
           <span class="chip">Level <b id="level">1</b></span>
+          <span class="chip">Speed <b id="speed">6.7</b>/s</span>
           <span class="chip best">Best <b id="best">0</b></span>
         </div>
       </div>
@@ -485,6 +489,11 @@
           <button class="down" type="button" data-dir="down" aria-label="Down">↓</button>
           <button class="right" type="button" data-dir="right" aria-label="Right">→</button>
         </div>
+      </section>
+
+      <section class="panel">
+        <h2>Options</h2>
+        <label class="opt"><input type="checkbox" id="wrapToggle"> Wrap edges</label>
       </section>
     </aside>
   </main>
@@ -530,6 +539,7 @@
   const CELL = 15;
   const SIZE = GRID * CELL;
   const KEY = "snake.best.v1";
+  const WRAP_KEY = "snake.wrap.v1";
   // Illustration palette, shared with the arcade thumbnails.
   const PAPER = "#f7f4ee", INK = "#20262b", CORAL = "#e5724c";
   const TEAL = "#3f9b91", GOLD = "#e6b34d", CREAM = "#fffdfa";
@@ -543,6 +553,16 @@
   const bestEl = document.getElementById("best");
   const pauseBtn = document.getElementById("pauseBtn");
   const announceEl = document.getElementById("announce");
+  const speedEl = document.getElementById("speed");
+  const wrapToggle = document.getElementById("wrapToggle");
+
+  // Wrap mode: off by default (classic walls); persisted across sessions.
+  let wrapMode = Arcade.store.load(WRAP_KEY, false) === true;
+  wrapToggle.checked = wrapMode;
+  wrapToggle.addEventListener("change", () => {
+    wrapMode = wrapToggle.checked;
+    Arcade.store.save(WRAP_KEY, wrapMode);
+  });
 
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.round(SIZE * dpr);
@@ -599,6 +619,8 @@
     lengthEl.textContent = String(snake.length);
     levelEl.textContent = String(level);
     bestEl.textContent = String(best);
+    const interval = Math.max(65, 150 - (level - 1) * 10);
+    speedEl.textContent = (1000 / interval).toFixed(1);
   }
 
   function announce(text) { announceEl.textContent = text; }
@@ -613,7 +635,10 @@
     dir = nextDir;
     const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
 
-    if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID) {
+    if (wrapMode) {
+      head.x = (head.x + GRID) % GRID;
+      head.y = (head.y + GRID) % GRID;
+    } else if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID) {
       gameOver = true;
       Arcade.audio.beep("lose");
       announce("Game over. Score " + score);
