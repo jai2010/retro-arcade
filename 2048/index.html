@@ -558,6 +558,9 @@
 
   let W = 400, H = 400;
   let board, score, moves, best, state, wonAck, overlayBtn, overlayAction;
+  // Slide/merge animation state: one queued move while a move animates.
+  let anim = null, pendingMove = null;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   function emptyBoard() {
     return Array.from({ length: GRID }, () => Array(GRID).fill(0));
@@ -593,9 +596,10 @@
         if (board[r][c] === 0) free.push({ r, c });
       }
     }
-    if (!free.length) return;
+    if (!free.length) return null;
     const spot = free[Math.floor(Math.random() * free.length)];
     board[spot.r][spot.c] = Math.random() < 0.9 ? 2 : 4;
+    return spot;
   }
 
   function lineCells(dx, dy, i) {
@@ -626,24 +630,43 @@
     return board.some(row => row.some(v => v >= 2048));
   }
 
+  // Slide duration (ms) and merge-pop duration (ms); both skipped under
+  // prefers-reduced-motion.
+  const slideDur = 110, popDur = 90;
+
   function move(dx, dy) {
     if (state !== "playing") return;
+    // One move may queue while the previous one animates.
+    if (anim) { pendingMove = [dx, dy]; return; }
 
     let changed = false;
     let gained = 0;
+    const sources = [];   // per output slot: {to, froms, merged}
+    const tiles = [];     // per moving tile: pre-merge value and cells
+    const mergedCells = new Set();
 
     for (let i = 0; i < GRID; i++) {
       const cells = lineCells(dx, dy, i);
-      const vals = cells.map(p => board[p.r][p.c]).filter(v => v !== 0);
+      const vals = cells
+        .map(p => ({ r: p.r, c: p.c, v: board[p.r][p.c] }))
+        .filter(o => o.v !== 0);
       const out = [];
       for (let k = 0; k < vals.length; k++) {
-        if (k + 1 < vals.length && vals[k] === vals[k + 1]) {
-          const merged = vals[k] * 2;
+        const to = cells[out.length];
+        if (k + 1 < vals.length && vals[k].v === vals[k + 1].v) {
+          const merged = vals[k].v * 2;
           out.push(merged);
           gained += merged;
+          sources.push({ to, froms: [vals[k], vals[k + 1]], merged: true });
+          for (const src of [vals[k], vals[k + 1]]) {
+            tiles.push({ value: src.v, fromR: src.r, fromC: src.c, toR: to.r, toC: to.c });
+          }
+          mergedCells.add(to.r * GRID + to.c);
           k++;
         } else {
-          out.push(vals[k]);
+          out.push(vals[k].v);
+          sources.push({ to, froms: [vals[k]], merged: false });
+          tiles.push({ value: vals[k].v, fromR: vals[k].r, fromC: vals[k].c, toR: to.r, toC: to.c });
         }
       }
       while (out.length < GRID) out.push(0);
@@ -657,10 +680,22 @@
 
     score += gained;
     moves++;
-    spawnTile();
+    const spawn = spawnTile();
     updateStats();
     announce(gained ? "Score " + score + ", merged " + gained + "." : "Score " + score + ".");
 
+    const moved = tiles.some(t => t.fromR !== t.toR || t.fromC !== t.toC);
+    if (reduceMotion.matches || !moved) {
+      finalizeMove();
+      return;
+    }
+    anim = { tiles, mergedCells, spawn, start: performance.now(), slideDur, popDur };
+    requestAnimationFrame(animTick);
+  }
+
+  // Win/game-over checks run once the animation ends, so the overlay does
+  // not cover tiles that are still sliding.
+  function finalizeMove() {
     if (!wonAck && reached2048()) {
       state = "won";
       overlayAction = "continue";
@@ -671,6 +706,20 @@
       announce("Game over. Score " + score + ". Tap New game to restart.");
     }
     draw();
+  }
+
+  function animTick(now) {
+    if (!anim) return;
+    if (now - anim.start >= anim.slideDur + anim.popDur) {
+      const pending = pendingMove;
+      pendingMove = null;
+      anim = null;
+      finalizeMove();
+      if (pending && state === "playing") move(pending[0], pending[1]);
+      return;
+    }
+    draw();
+    requestAnimationFrame(animTick);
   }
 
   function keepPlaying() {
@@ -686,6 +735,8 @@
   }
 
   function reset() {
+    anim = null;
+    pendingMove = null;
     board = emptyBoard();
     score = 0;
     moves = 0;
@@ -823,9 +874,48 @@
       }
     }
 
-    for (let r = 0; r < GRID; r++) {
-      for (let c = 0; c < GRID; c++) {
-        if (board[r][c] !== 0) drawTile(board[r][c], c * cw, r * ch, cw);
+    if (anim) {
+      const t = performance.now() - anim.start;
+      if (t < anim.slideDur) {
+        // Slide phase: every tile travels from its source cell to its
+        // destination with an ease-out curve; merged pairs overlap on arrival.
+        const p = 1 - (1 - t / anim.slideDur) * (1 - t / anim.slideDur);
+        for (const tile of anim.tiles) {
+          const r = tile.fromR + (tile.toR - tile.fromR) * p;
+          const c = tile.fromC + (tile.toC - tile.fromC) * p;
+          drawTile(tile.value, c * cw, r * ch, cw);
+        }
+      } else {
+        // Pop phase: merged tiles swell once, the spawned tile fades in.
+        const pt = Math.min(1, (t - anim.slideDur) / anim.popDur);
+        const scale = 1 + 0.12 * Math.sin(pt * Math.PI);
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) {
+            if (board[r][c] === 0) continue;
+            if (anim.spawn && anim.spawn.r === r && anim.spawn.c === c) {
+              ctx.save();
+              ctx.globalAlpha = pt;
+              drawTile(board[r][c], c * cw, r * ch, cw);
+              ctx.restore();
+            } else if (anim.mergedCells.has(r * GRID + c)) {
+              const cx = (c + 0.5) * cw, cy = (r + 0.5) * ch;
+              ctx.save();
+              ctx.translate(cx, cy);
+              ctx.scale(scale, scale);
+              ctx.translate(-cx, -cy);
+              drawTile(board[r][c], c * cw, r * ch, cw);
+              ctx.restore();
+            } else {
+              drawTile(board[r][c], c * cw, r * ch, cw);
+            }
+          }
+        }
+      }
+    } else {
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          if (board[r][c] !== 0) drawTile(board[r][c], c * cw, r * ch, cw);
+        }
       }
     }
 
