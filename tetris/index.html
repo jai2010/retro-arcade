@@ -887,6 +887,13 @@
     return collides(current.type, current.rot, current.x, current.y + 1);
   }
 
+  // Row the active piece would land on if gravity ran to completion.
+  function ghostY() {
+    let y = current.y;
+    while (!collides(current.type, current.rot, current.x, y + 1)) y++;
+    return y;
+  }
+
   function resetLock() {
     if (grounded() && lockResets < MAX_LOCK_RESETS) {
       lockAcc = 0;
@@ -1144,8 +1151,30 @@
       }
     }
 
-    // Only the active piece; no landing ghost.
     if (!gameOver && current) {
+      // Ghost piece: the landing position, faded with a dashed outline.
+      const gy = ghostY();
+      if (gy !== current.y) {
+        boardCtx.save();
+        boardCtx.globalAlpha = 0.25;
+        boardCtx.fillStyle = COLORS[current.type];
+        for (const [x, y] of cellsAt(current.type, current.rot, current.x, gy)) {
+          if (y >= 0) {
+            roundRect(boardCtx, x * CELL + 3, y * CELL + 3, CELL - 6, CELL - 6, 4);
+            boardCtx.fill();
+          }
+        }
+        boardCtx.setLineDash([5, 4]);
+        boardCtx.strokeStyle = INK;
+        boardCtx.lineWidth = 2;
+        for (const [x, y] of cellsAt(current.type, current.rot, current.x, gy)) {
+          if (y >= 0) {
+            roundRect(boardCtx, x * CELL + 3, y * CELL + 3, CELL - 6, CELL - 6, 4);
+            boardCtx.stroke();
+          }
+        }
+        boardCtx.restore();
+      }
       for (const [x, y] of cellsAt(current.type, current.rot, current.x, current.y)) {
         if (y >= 0) drawBlock(boardCtx, x * CELL, y * CELL, COLORS[current.type]);
       }
