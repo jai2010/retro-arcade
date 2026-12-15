@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="../assets/arcade.js"></script>
 <script src="../metrics.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rope Drop</title>
@@ -242,19 +243,13 @@
 
   // localStorage can be blocked for file:// pages; keep the best in memory then.
   function loadBest() {
-    try {
-      const raw = window.localStorage.getItem(KEY);
-      if (!raw) return { cuts: Infinity, ms: Infinity };
-      const parsed = JSON.parse(raw);
-      if (parsed && Number.isFinite(parsed.cuts) && parsed.cuts > 0) {
-        return { cuts: Math.floor(parsed.cuts), ms: Number.isFinite(parsed.ms) ? parsed.ms : Infinity };
-      }
-    } catch (_) {}
+    const parsed = Arcade.store.load(KEY, null);
+    if (parsed && Number.isFinite(parsed.cuts) && parsed.cuts > 0) {
+      return { cuts: Math.floor(parsed.cuts), ms: Number.isFinite(parsed.ms) ? parsed.ms : Infinity };
+    }
     return { cuts: Infinity, ms: Infinity };
   }
-  function saveBest(v) {
-    try { window.localStorage.setItem(KEY, JSON.stringify(v)); } catch (_) {}
-  }
+  function saveBest(v) { Arcade.store.save(KEY, v); }
 
   function announce(text) { announceEl.textContent = text; }
 
@@ -497,15 +492,7 @@
 
   // ---- Canvas art --------------------------------------------------------
 
-  function roundRect(x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-  }
+  const roundRect = (x, y, w, h, r) => Arcade.roundRect(ctx, x, y, w, h, r);
 
   // Flat palette fill, thick ink outline and a two-tone top band — the same
   // construction used by the arcade thumbnail illustrations.
@@ -851,23 +838,6 @@
 })();
 </script>
 
-<script>
-(() => {
-  const btn = document.getElementById("lights");
-  if (!btn) return;
-  const KEY = "arcade.theme.v1";
-  function setTheme(theme) {
-    document.body.dataset.theme = theme;
-    btn.setAttribute("aria-checked", String(theme === "light"));
-    try { localStorage.setItem(KEY, theme); } catch (_) {}
-  }
-  let saved = "dark";
-  try { saved = localStorage.getItem(KEY) || "dark"; } catch (_) {}
-  setTheme(saved === "light" ? "light" : "dark");
-  btn.addEventListener("click", () => {
-    setTheme(document.body.dataset.theme === "dark" ? "light" : "dark");
-  });
-})();
-</script>
+<script>Arcade.theme.init(document.getElementById("lights"));</script>
 </body>
 </html>
