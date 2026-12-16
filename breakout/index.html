@@ -569,6 +569,8 @@
         <div class="chips">
           <span class="chip">Lives <b id="hudLives">3</b></span>
           <span class="chip">Level <b id="hudLevel">1</b></span>
+          <span class="chip" id="chipWide" hidden>Wide <b id="chipWideT">10s</b></span>
+          <span class="chip" id="chipSlow" hidden>Slow <b id="chipSlowT">8s</b></span>
           <span class="chip best">Best <b id="hudBest">0</b></span>
         </div>
       </div>
@@ -642,6 +644,7 @@
   const BRICK_W = (W - BRICK_SIDE * 2 - BRICK_GAP * (COLS - 1)) / COLS;
   const BRICK_H = 20;
   const PADDLE_W = 70;
+  const PADDLE_WIDE = 105;
   const PADDLE_H = 12;
   const PADDLE_Y = H - 30;
   const BALL_R = 6;
@@ -649,9 +652,23 @@
   const BASE_SPEED = 230;
   const MAX_BOUNCE_ANGLE = Math.PI / 3;
   const BEST_KEY = "breakout.best.v1";
+  // Power-up capsules: 12% drop chance per destroyed brick, falling at
+  // 3px per frame (180px/s at 60fps), caught by the paddle.
+  const CAPSULE_CHANCE = 0.12;
+  const CAPSULE_SPEED = 180;
+  const CAPSULE_W = 18;
+  const CAPSULE_H = 12;
+  const PADDLE_WIDE_TIME = 10;
+  const SLOW_FACTOR = 0.75;
+  const SLOW_TIME = 8;
   // Illustration palette, shared with the arcade thumbnails.
   const PAPER = "#f7f4ee", INK = "#20262b", CORAL = "#e5724c";
   const TEAL = "#3f9b91", GOLD = "#e6b34d", CREAM = "#fffdfa";
+  const CAPSULE_TYPES = [
+    { type: "wide", color: CORAL, label: "Wide paddle" },
+    { type: "multi", color: TEAL, label: "Multiball" },
+    { type: "slow", color: GOLD, label: "Slow ball" }
+  ];
   const TINTS = { "#e5724c": "#f0a17f", "#3f9b91": "#75bdb2", "#e6b34d": "#f2cf7a" };
 
   // Coral, teal and gold rows as in the thumbnail's chunky brick wall.
@@ -666,12 +683,20 @@
   const announceEl = document.getElementById("announce");
   const pauseBtn = document.getElementById("pauseBtn");
   const newBtn = document.getElementById("newBtn");
+  const chipWide = document.getElementById("chipWide");
+  const chipWideT = document.getElementById("chipWideT");
+  const chipSlow = document.getElementById("chipSlow");
+  const chipSlowT = document.getElementById("chipSlowT");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let boardCtx;
   let bricks;
   let paddleX;
-  let ball;
+  let paddleW;
+  let balls;
+  let capsules;
+  let popups;
+  let effects;
   let score, lives, level, speed;
   let paused, gameOver;
   let best, bestAnnounced;
@@ -717,7 +742,7 @@
   }
 
   function resetBall() {
-    ball = { x: paddleX, y: PADDLE_Y - BALL_R - 2, vx: 0, vy: 0, stuck: true };
+    balls = [{ x: paddleX, y: PADDLE_Y - BALL_R - 2, vx: 0, vy: 0, stuck: true }];
   }
 
   function reset() {
@@ -732,6 +757,11 @@
     keyRight = false;
     dragging = false;
     paddleX = W / 2;
+    paddleW = PADDLE_W;
+    balls = [];
+    capsules = [];
+    popups = [];
+    effects = { wide: 0, slow: 0 };
     bannerText = "";
     bannerUntil = 0;
     buildBricks();
@@ -743,13 +773,53 @@
     boardCanvas.focus({ preventScroll: true });
   }
 
+  // Ball speed multiplier while the slow effect is active.
+  function speedFactor() { return effects.slow > 0 ? SLOW_FACTOR : 1; }
+
   function launch() {
-    if (paused || gameOver || !ball.stuck) return;
+    if (paused || gameOver) return;
+    const stuck = balls.find(b => b.stuck);
+    if (!stuck) return;
     const angle = (Math.random() - 0.5) * 0.5;
-    ball.vx = speed * Math.sin(angle);
-    ball.vy = -speed * Math.cos(angle);
-    ball.stuck = false;
+    const v = speed * speedFactor();
+    stuck.vx = v * Math.sin(angle);
+    stuck.vy = -v * Math.cos(angle);
+    stuck.stuck = false;
     announce("Ball launched");
+  }
+
+  // Apply a caught capsule: timer effects count down in update(), multiball
+  // spawns two extra balls immediately at ±30° from the current flight.
+  function applyEffect(type, x, y) {
+    Arcade.audio.beep("power");
+    const info = CAPSULE_TYPES.find(t => t.type === type);
+    popups.push({ text: info.label, x, y, life: 1 });
+    if (type === "wide") {
+      effects.wide = PADDLE_WIDE_TIME;
+      paddleW = effects.wide > 0 ? PADDLE_WIDE : PADDLE_W;
+    } else if (type === "slow") {
+      effects.slow = SLOW_TIME;
+      for (const b of balls) { b.vx *= SLOW_FACTOR; b.vy *= SLOW_FACTOR; }
+    } else if (type === "multi") {
+      launch();
+      const src = balls.find(b => !b.stuck) || balls[0];
+      const moving = balls.find(b => !b.stuck);
+      const base = moving ? Math.atan2(moving.vy, moving.vx) : -Math.PI / 2;
+      const v = moving ? Math.hypot(moving.vx, moving.vy) : speed * speedFactor();
+      for (const off of [-Math.PI / 6, Math.PI / 6]) {
+        const a = base + off;
+        balls.push({ x: src.x, y: src.y, vx: v * Math.cos(a), vy: v * Math.sin(a), stuck: false });
+      }
+    }
+  }
+
+  function updateChips() {
+    const wideOn = effects.wide > 0;
+    const slowOn = effects.slow > 0;
+    if (chipWide.hidden === wideOn) chipWide.hidden = !wideOn;
+    if (chipSlow.hidden === slowOn) chipSlow.hidden = !slowOn;
+    if (wideOn) chipWideT.textContent = Math.ceil(effects.wide) + "s";
+    if (slowOn) chipSlowT.textContent = Math.ceil(effects.slow) + "s";
   }
 
   function levelUp() {
@@ -757,6 +827,7 @@
     level++;
     speed = BASE_SPEED * (1 + (level - 1) * 0.12);
     buildBricks();
+    capsules = [];
     resetBall();
     bannerText = "Level " + level;
     bannerUntil = performance.now() + 1200;
@@ -780,6 +851,10 @@
     brick.alive = false;
     score += (ROWS - brick.row) * 10 * level;
     updateStats();
+    if (Math.random() < CAPSULE_CHANCE) {
+      const kind = CAPSULE_TYPES[Math.floor(Math.random() * CAPSULE_TYPES.length)];
+      capsules.push({ x: brick.x + brick.w / 2, y: brick.y + brick.h, type: kind.type, color: kind.color });
+    }
     const remaining = bricks.some(b => b.alive);
     if (!remaining) levelUp();
   }
@@ -790,85 +865,124 @@
     const s = dt / 1000;
     const dir = (keyRight ? 1 : 0) - (keyLeft ? 1 : 0);
     if (dir) paddleX += dir * PADDLE_SPEED * s;
-    paddleX = clamp(paddleX, PADDLE_W / 2, W - PADDLE_W / 2);
+    paddleX = clamp(paddleX, paddleW / 2, W - paddleW / 2);
 
-    if (ball.stuck) {
-      ball.x = paddleX;
-      ball.y = PADDLE_Y - BALL_R - 2;
-      return;
+    // Power-up timers count down; expiry restores the normal paddle and ball speed.
+    if (effects.wide > 0) {
+      effects.wide -= s;
+      if (effects.wide <= 0) {
+        effects.wide = 0;
+        paddleW = effects.wide > 0 ? PADDLE_WIDE : PADDLE_W;
+      }
+    }
+    if (effects.slow > 0) {
+      effects.slow -= s;
+      if (effects.slow <= 0) {
+        effects.slow = 0;
+        for (const b of balls) { b.vx /= SLOW_FACTOR; b.vy /= SLOW_FACTOR; }
+      }
+    }
+    updateChips();
+
+    for (let i = popups.length - 1; i >= 0; i--) {
+      popups[i].life -= s * 0.8;
+      if (popups[i].life <= 0) popups.splice(i, 1);
     }
 
-    const travel = Math.hypot(ball.vx, ball.vy) * s;
-    const steps = Math.max(1, Math.ceil(travel / 4));
-    const stepTime = s / steps;
-
-    for (let i = 0; i < steps; i++) {
-      ball.x += ball.vx * stepTime;
-      ball.y += ball.vy * stepTime;
-
-      if (ball.x - BALL_R < 0) {
-        ball.x = BALL_R;
-        ball.vx = Math.abs(ball.vx);
-      } else if (ball.x + BALL_R > W) {
-        ball.x = W - BALL_R;
-        ball.vx = -Math.abs(ball.vx);
+    for (let i = capsules.length - 1; i >= 0; i--) {
+      const cap = capsules[i];
+      cap.y += CAPSULE_SPEED * s;
+      if (cap.y > H + 10) { capsules.splice(i, 1); continue; }
+      const caught = cap.y + CAPSULE_H >= PADDLE_Y && cap.y <= PADDLE_Y + PADDLE_H &&
+        cap.x >= paddleX - paddleW / 2 - 8 && cap.x <= paddleX + paddleW / 2 + 8;
+      if (caught) {
+        applyEffect(cap.type, cap.x, cap.y);
+        capsules.splice(i, 1);
       }
+    }
 
-      if (ball.y - BALL_R < 0) {
-        ball.y = BALL_R;
-        ball.vy = Math.abs(ball.vy);
-      }
+    // Stuck balls ride the paddle until launched.
+    for (const b of balls) {
+      if (b.stuck) { b.x = paddleX; b.y = PADDLE_Y - BALL_R - 2; }
+    }
 
-      for (const brick of bricks) {
-        if (!brick.alive) continue;
-        const nx = clamp(ball.x, brick.x, brick.x + brick.w);
-        const ny = clamp(ball.y, brick.y, brick.y + brick.h);
-        const dx = ball.x - nx;
-        const dy = ball.y - ny;
-        if (dx * dx + dy * dy >= BALL_R * BALL_R) continue;
+    for (let bi = balls.length - 1; bi >= 0; bi--) {
+      const ball = balls[bi];
+      if (!ball || ball.stuck) continue;
 
-        const overlapX = Math.min(ball.x + BALL_R - brick.x, brick.x + brick.w - (ball.x - BALL_R));
-        const overlapY = Math.min(ball.y + BALL_R - brick.y, brick.y + brick.h - (ball.y - BALL_R));
-        if (overlapX < overlapY) {
-          if (ball.x < brick.x + brick.w / 2) {
-            ball.x = brick.x - BALL_R;
-            ball.vx = -Math.abs(ball.vx);
-          } else {
-            ball.x = brick.x + brick.w + BALL_R;
-            ball.vx = Math.abs(ball.vx);
-          }
-        } else {
-          if (ball.y < brick.y + brick.h / 2) {
-            ball.y = brick.y - BALL_R;
-            ball.vy = -Math.abs(ball.vy);
-          } else {
-            ball.y = brick.y + brick.h + BALL_R;
-            ball.vy = Math.abs(ball.vy);
-          }
+      const travel = Math.hypot(ball.vx, ball.vy) * s;
+      const steps = Math.max(1, Math.ceil(travel / 4));
+      const stepTime = s / steps;
+
+      for (let i = 0; i < steps; i++) {
+        ball.x += ball.vx * stepTime;
+        ball.y += ball.vy * stepTime;
+
+        if (ball.x - BALL_R < 0) {
+          ball.x = BALL_R;
+          ball.vx = Math.abs(ball.vx);
+        } else if (ball.x + BALL_R > W) {
+          ball.x = W - BALL_R;
+          ball.vx = -Math.abs(ball.vx);
         }
-        hitBrick(brick);
-        if (ball.stuck) return;
-        break;
-      }
 
-      const pLeft = paddleX - PADDLE_W / 2;
-      const pRight = paddleX + PADDLE_W / 2;
-      if (ball.vy > 0 &&
-          ball.y + BALL_R >= PADDLE_Y &&
-          ball.y <= PADDLE_Y + PADDLE_H &&
-          ball.x >= pLeft - BALL_R &&
-          ball.x <= pRight + BALL_R) {
-        ball.y = PADDLE_Y - BALL_R;
-        const rel = clamp((ball.x - paddleX) / (PADDLE_W / 2), -1, 1);
-        const angle = rel * MAX_BOUNCE_ANGLE;
-        ball.vx = speed * Math.sin(angle);
-        ball.vy = -speed * Math.cos(angle);
-        Arcade.audio.beep("move");
-      }
+        if (ball.y - BALL_R < 0) {
+          ball.y = BALL_R;
+          ball.vy = Math.abs(ball.vy);
+        }
 
-      if (ball.y - BALL_R > H) {
-        loseLife();
-        return;
+        for (const brick of bricks) {
+          if (!brick.alive) continue;
+          const nx = clamp(ball.x, brick.x, brick.x + brick.w);
+          const ny = clamp(ball.y, brick.y, brick.y + brick.h);
+          const dx = ball.x - nx;
+          const dy = ball.y - ny;
+          if (dx * dx + dy * dy >= BALL_R * BALL_R) continue;
+
+          const overlapX = Math.min(ball.x + BALL_R - brick.x, brick.x + brick.w - (ball.x - BALL_R));
+          const overlapY = Math.min(ball.y + BALL_R - brick.y, brick.y + brick.h - (ball.y - BALL_R));
+          if (overlapX < overlapY) {
+            if (ball.x < brick.x + brick.w / 2) {
+              ball.x = brick.x - BALL_R;
+              ball.vx = -Math.abs(ball.vx);
+            } else {
+              ball.x = brick.x + brick.w + BALL_R;
+              ball.vx = Math.abs(ball.vx);
+            }
+          } else {
+            if (ball.y < brick.y + brick.h / 2) {
+              ball.y = brick.y - BALL_R;
+              ball.vy = -Math.abs(ball.vy);
+            } else {
+              ball.y = brick.y + brick.h + BALL_R;
+              ball.vy = Math.abs(ball.vy);
+            }
+          }
+          hitBrick(brick);
+          if (balls[bi] !== ball) break; // levelUp replaced the ball array
+          break;
+        }
+
+        const pLeft = paddleX - paddleW / 2;
+        const pRight = paddleX + paddleW / 2;
+        if (ball.vy > 0 &&
+            ball.y + BALL_R >= PADDLE_Y &&
+            ball.y <= PADDLE_Y + PADDLE_H &&
+            ball.x >= pLeft - BALL_R &&
+            ball.x <= pRight + BALL_R) {
+          ball.y = PADDLE_Y - BALL_R;
+          const rel = clamp((ball.x - paddleX) / (paddleW / 2), -1, 1);
+          const angle = rel * MAX_BOUNCE_ANGLE;
+          const v = speed * speedFactor();
+          ball.vx = v * Math.sin(angle);
+          ball.vy = -v * Math.cos(angle);
+          Arcade.audio.beep("move");
+        }
+
+        if (ball.y - BALL_R > H) {
+          balls.splice(bi, 1);
+          if (balls.length === 0) { loseLife(); break; }
+        }
       }
     }
   }
@@ -966,7 +1080,7 @@
     boardCtx.stroke();
   }
 
-  function paintBallTrail() {
+  function paintBallTrail(ball) {
     if (ball.stuck || paused || gameOver) return;
     const speed = Math.hypot(ball.vx, ball.vy) || 1;
     const ux = ball.vx / speed, uy = ball.vy / speed;
@@ -1008,12 +1122,27 @@
       paintRoundRect(boardCtx, brick.x, brick.y, brick.w, brick.h, 5, brick.color);
     }
 
-    paintRoundRect(boardCtx, paddleX - PADDLE_W / 2, PADDLE_Y, PADDLE_W, PADDLE_H, 6, TEAL);
+    paintRoundRect(boardCtx, paddleX - paddleW / 2, PADDLE_Y, paddleW, PADDLE_H, 6, TEAL);
 
-    paintBallTrail();
-    paintBall(ball.x, ball.y, BALL_R, CORAL);
+    for (const cap of capsules) {
+      paintRoundRect(boardCtx, cap.x - CAPSULE_W / 2, cap.y - CAPSULE_H / 2, CAPSULE_W, CAPSULE_H, 5, cap.color);
+    }
 
-    if (ball.stuck && !paused && !gameOver) {
+    for (const b of balls) {
+      paintBallTrail(b);
+      paintBall(b.x, b.y, BALL_R, CORAL);
+    }
+
+    for (const p of popups) {
+      boardCtx.globalAlpha = Math.max(0, p.life);
+      boardCtx.fillStyle = INK;
+      boardCtx.font = "700 12px monospace";
+      boardCtx.textAlign = "center";
+      boardCtx.fillText(p.text, p.x, p.y - 10);
+      boardCtx.globalAlpha = 1;
+    }
+
+    if (balls.some(b => b.stuck) && !paused && !gameOver) {
       boardCtx.fillStyle = INK;
       boardCtx.font = "13px monospace";
       boardCtx.textAlign = "center";
@@ -1075,7 +1204,7 @@
     if (paused || gameOver) return;
     dragging = true;
     try { boardCanvas.setPointerCapture(e.pointerId); } catch (_) {}
-    paddleX = clamp(pointerX(e), PADDLE_W / 2, W - PADDLE_W / 2);
+    paddleX = clamp(pointerX(e), paddleW / 2, W - paddleW / 2);
     launch();
     boardCanvas.focus({ preventScroll: true });
   });
@@ -1083,7 +1212,7 @@
   boardCanvas.addEventListener("pointermove", e => {
     if (!dragging) return;
     e.preventDefault();
-    paddleX = clamp(pointerX(e), PADDLE_W / 2, W - PADDLE_W / 2);
+    paddleX = clamp(pointerX(e), paddleW / 2, W - paddleW / 2);
   });
 
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
