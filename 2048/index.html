@@ -451,6 +451,7 @@
       <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights"><span class="stick" aria-hidden="true"></span></button>
       <button id="muteBtn" type="button" aria-pressed="false" aria-label="Mute sound">🔊</button>
       <a class="back" href="../index.html" aria-label="Back to arcade">← Arcade</a>
+      <button id="undoBtn" type="button" aria-disabled="true">Undo</button>
       <button id="newBtn" class="primary" type="button">New game</button>
     </div>
   </header>
@@ -564,6 +565,11 @@
   let anim = null, pendingMove = null;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+  // Undo: stack of {grid, score} snapshots taken before each successful move,
+  // capped at UNDO_MAX. Undo never restores best (best only moves up).
+  const UNDO_MAX = 10;
+  let undoStack = [];
+
   function emptyBoard() {
     return Array.from({ length: GRID }, () => Array(GRID).fill(0));
   }
@@ -637,6 +643,9 @@
     // One move may queue while the previous one animates.
     if (anim) { pendingMove = [dx, dy]; return; }
 
+    // Snapshot for undo, taken before the board is mutated.
+    const undoSnap = { grid: board.map((row) => row.slice()), score };
+
     let changed = false;
     let gained = 0;
     const sources = [];   // per output slot: {to, froms, merged}
@@ -676,6 +685,7 @@
 
     if (!changed) return;
 
+    pushUndo(undoSnap);
     score += gained;
     if (gained) Arcade.audio.beep("score");
     moves++;
@@ -690,6 +700,34 @@
     }
     anim = { tiles, mergedCells, spawn, start: performance.now(), slideDur, popDur };
     requestAnimationFrame(animTick);
+  }
+
+  function pushUndo(snap) {
+    undoStack.push(snap);
+    if (undoStack.length > UNDO_MAX) undoStack.shift();
+    updateUndoBtn();
+  }
+
+  function updateUndoBtn() {
+    document.getElementById("undoBtn")
+      .setAttribute("aria-disabled", undoStack.length === 0 ? "true" : "false");
+  }
+
+  function undo() {
+    if (!undoStack.length) return;
+    const snap = undoStack.pop();
+    board = snap.grid;
+    score = snap.score;
+    anim = null;
+    pendingMove = null;
+    state = "playing";
+    overlayBtn = null;
+    overlayAction = null;
+    Arcade.audio.beep("move");
+    updateStats();
+    updateUndoBtn();
+    announce("Undid move. Score " + score + ".");
+    draw();
   }
 
   // Win/game-over checks run once the animation ends, so the overlay does
@@ -737,6 +775,8 @@
   function reset() {
     anim = null;
     pendingMove = null;
+    undoStack = [];
+    updateUndoBtn();
     board = emptyBoard();
     score = 0;
     moves = 0;
@@ -942,6 +982,7 @@
   });
 
   document.getElementById("newBtn").addEventListener("click", reset);
+  document.getElementById("undoBtn").addEventListener("click", undo);
 
   const keys = {
     ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
@@ -954,6 +995,11 @@
     if (keys[e.key]) {
       e.preventDefault();
       move(keys[e.key][0], keys[e.key][1]);
+      return;
+    }
+    if (e.key === "u" || e.key === "U") {
+      e.preventDefault();
+      undo();
       return;
     }
     if (e.key === "r" || e.key === "R") {
