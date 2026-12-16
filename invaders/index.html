@@ -683,6 +683,11 @@
   // Four ranks in the thumbnail's coral / teal / gold order. Each rank has its
   // own silhouette (squid, crab, octopus) plus a rank mark, never colour alone.
   const ALIEN_COLORS = [CORAL, TEAL, GOLD, CORAL];
+const UFO_Y = 14;
+const UFO_SPEED = 60;
+const UFO_W = 23;
+const UFO_H = 10;
+const UFO_POINTS = [100, 250, 500];
 
   // Pixel sprites drawn as filled 3px cells, two march frames per silhouette.
   const ALIEN_SPRITES = [
@@ -729,6 +734,7 @@
   let aliens, formation, shields, bullets, bombs, particles, popups;
   let player, score, lives, wave, best, bestAnnounced;
   let gameOver, paused, invuln, fireCooldown, bombTimer, animTime, lastTime;
+  let ufoTimer, ufo, ufoDir;
   let ready = false;
 
   const input = {
@@ -845,6 +851,9 @@
     invuln = 0;
     fireCooldown = 0;
     bombTimer = 1.2;
+    ufoTimer = 20 + Math.random() * 15;
+    ufo = null;
+    ufoDir = 1;
     animTime = 0;
     gameOver = false;
     paused = false;
@@ -1075,6 +1084,22 @@
       }
     }
 
+    // UFO bonus ship: flies across the top margin every 20-35s while aliens remain.
+    if (aliveCount() > 0) {
+      ufoTimer -= dt;
+      if (ufoTimer <= 0 && !ufo) {
+        ufo = { x: ufoDir > 0 ? -UFO_W : W };
+        ufoTimer = 20 + Math.random() * 15;
+      }
+    }
+    if (ufo) {
+      ufo.x += UFO_SPEED * ufoDir * dt;
+      if ((ufoDir > 0 && ufo.x > W + 4) || (ufoDir < 0 && ufo.x < -UFO_W - 4)) {
+        ufo = null;
+        ufoDir = -ufoDir;
+      }
+    }
+
     bombTimer -= dt;
     if (bombTimer <= 0 && bombs.length < 2 + wave) {
       dropBomb();
@@ -1091,6 +1116,17 @@
         continue;
       }
       if (hitShield(b.x - 2, b.y - 6, 4, 12)) {
+        bullets.splice(i, 1);
+        continue;
+      }
+      if (ufo && overlap(b.x - 2, b.y - 6, 4, 12, ufo.x, UFO_Y, UFO_W, UFO_H)) {
+        const points = UFO_POINTS[Math.floor(Math.random() * UFO_POINTS.length)];
+        score += points;
+        Arcade.audio.beep("power");
+        burst(ufo.x + UFO_W / 2, UFO_Y + UFO_H / 2, GOLD, 10);
+        popup("+" + points, ufo.x + UFO_W / 2, UFO_Y, C.accentDark);
+        updateStats();
+        ufo = null;
         bullets.splice(i, 1);
         continue;
       }
@@ -1280,6 +1316,25 @@
     ctx.restore();
   }
 
+  // Gold UFO bonus ship: a saucer with a dome, flying the top margin.
+  function drawUfo() {
+    const dome = new Path2D();
+    roundRectPath(dome, ufo.x + UFO_W / 2 - 4, UFO_Y, 8, 5, 2.4);
+    inkedFill(dome, TINTS[GOLD], { x: ufo.x + UFO_W / 2 - 4, y: UFO_Y, w: 8, h: 1.6 }, dome, 1.6);
+
+    const body = new Path2D();
+    roundRectPath(body, ufo.x, UFO_Y + 3, UFO_W, UFO_H - 3, 4);
+    inkedFill(body, GOLD, { x: ufo.x, y: UFO_Y + 3, w: UFO_W, h: 2 }, body, 1.8);
+
+    const lights = new Path2D();
+    for (let k = 0; k < 3; k++) {
+      lights.moveTo(ufo.x + 5 + k * 6.5 + 1.1, UFO_Y + 7);
+      lights.arc(ufo.x + 5 + k * 6.5, UFO_Y + 7, 1.1, 0, Math.PI * 2);
+    }
+    ctx.fillStyle = CREAM;
+    ctx.fill(lights);
+  }
+
   function draw() {
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, W, H);
@@ -1330,6 +1385,8 @@
       alienRankMark(a.row);
       ctx.restore();
     }
+
+    if (ufo) drawUfo();
 
     // Player ship, blinking briefly after a hit.
     const visible = invuln <= 0 || Math.floor(invuln * 9) % 2 === 0;
