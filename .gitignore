@@ -4,3 +4,5 @@ img/final.png
 img/racers-final.png
 .data/
 node_modules/
+.vercel
+.env*
