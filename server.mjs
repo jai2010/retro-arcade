@@ -45,7 +45,7 @@ function runHandler(handler, req, res, body) {
   });
 }
 
-http.createServer((req, res) => {
+function handler(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
   if (url.pathname.startsWith("/api/")) {
     let chunks = [];
@@ -63,16 +63,44 @@ http.createServer((req, res) => {
     return;
   }
 
-  let rel = decodeURIComponent(url.pathname);
-  if (rel === "/" || rel.endsWith("/")) rel += "index.html";
-  const file = path.join(ROOT, path.normalize(rel).replace(/^(\.\.[/\\])+/, ""));
-  if (!file.startsWith(ROOT)) { res.statusCode = 403; res.end("Forbidden"); return; }
+  const file = localFile(url.pathname);
+  if (!file) { res.statusCode = 403; res.end("Forbidden"); return; }
   fs.readFile(file, (err, data) => {
     if (err) { res.statusCode = 404; res.end("Not found"); return; }
     res.setHeader("content-type", TYPES[path.extname(file)] || "application/octet-stream");
     res.end(data);
   });
-}).listen(PORT, () => {
-  console.log(`Retro Arcade + metrics API: http://localhost:${PORT}`);
-  console.log(`Admin: http://localhost:${PORT}/admin.html  (password: ${process.env.ADMIN_PASSWORD || "arcade-admin"})`);
-});
+}
+
+function localFile(pathname) {
+  let rel;
+  try { rel = decodeURIComponent(pathname); } catch (_) { return null; }
+  if (rel.includes("\0")) return null;
+  if (rel === "/" || rel.endsWith("/")) rel += "index.html";
+  rel = path.normalize(rel).replace(/^(\.\.(?:\/|\\|$))+/, "").replace(/^[/\\]+/, "");
+  const file = path.resolve(ROOT, rel);
+  const root = ROOT.endsWith(path.sep) ? ROOT : ROOT + path.sep;
+  if (file !== ROOT && !file.startsWith(root)) return null;
+  return file;
+}
+
+function listen(port, hopsLeft) {
+  const server = http.createServer(handler);
+  server.on("error", (err) => {
+    if (err.code === "EADDRINUSE" && !process.env.PORT && hopsLeft > 0) {
+      console.log(`Port ${port} is in use, trying ${port + 1}`);
+      listen(port + 1, hopsLeft - 1);
+      return;
+    }
+    console.error(err.code === "EADDRINUSE"
+      ? `Port ${port} is already in use. Stop that process or set PORT.`
+      : err);
+    process.exit(1);
+  });
+  server.listen(port, () => {
+    console.log(`Retro Arcade: http://localhost:${port}`);
+    console.log(`Admin: http://localhost:${port}/admin.html  (password: ${process.env.ADMIN_PASSWORD || "arcade-admin"})`);
+  });
+}
+
+listen(PORT, process.env.PORT ? 0 : 20);

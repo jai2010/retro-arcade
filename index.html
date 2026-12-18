@@ -4,208 +4,125 @@
 <meta charset="utf-8">
 <script src="metrics.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Offline Arcade</title>
+<title>Retro Arcade</title>
 <style>
   :root {
-    --paper: #f7f4ee;
-    --ink: #20262b;
-    --muted: #626a6f;
-    --line: #d9d1c3;
-    --accent: #e5724c;
-    --retro: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
-    --bg: var(--paper);
-    --fg: var(--ink);
-    --sub: var(--muted);
-    --frame: rgba(32,38,43,.22);
+    --bg: #f7f4ee;
+    --fg: #20262b;
+    --sub: #626a6f;
+    --frame: rgba(32,38,43,.18);
     --panel: #fffdfa;
-    --scan: rgba(32,38,43,.035);
-    --glow: rgba(229,114,76,.10);
+    --accent: #e5724c;
+    --glow: rgba(229,114,76,.12);
+    --font: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
   }
-
   body[data-theme="dark"] {
-    --bg: #171b1e;
+    --bg: #14181b;
     --fg: #f7f4ee;
     --sub: #aab2b7;
-    --frame: rgba(247,244,238,.24);
-    --panel: #20262b;
-    --scan: rgba(255,255,255,.035);
-    --glow: rgba(229,114,76,.18);
+    --frame: rgba(247,244,238,.16);
+    --panel: #1e2428;
+    --glow: rgba(229,114,76,.16);
   }
-
   * { box-sizing: border-box; }
-
   body {
     margin: 0;
     min-height: 100dvh;
-    background-color: var(--bg);
-    background-image:
-      radial-gradient(circle at 50% -10%, var(--glow), transparent 60%),
-      radial-gradient(rgba(128,128,128,.055) 0.7px, transparent 0.7px);
-    background-size: auto, 6px 6px;
+    background:
+      radial-gradient(circle at 50% -8%, var(--glow), transparent 42%),
+      var(--bg);
     color: var(--fg);
-    font-family: var(--retro);
-    transition: background-color 200ms ease, color 200ms ease;
+    font-family: var(--font);
   }
-
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    background: repeating-linear-gradient(180deg, var(--scan) 0 1px, transparent 1px 4px);
-    z-index: 5;
-  }
-
   .shell {
-    position: relative;
-    z-index: 1;
-    max-width: 900px;
+    max-width: 1080px;
     margin: 0 auto;
-    padding: clamp(22px, 4vh, 44px) clamp(14px, 3vw, 28px) 36px;
+    padding: clamp(20px, 4vh, 40px) clamp(16px, 3vw, 28px) 48px;
   }
-
   .marquee {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
     gap: 16px;
-    padding-bottom: 18px;
-    margin-bottom: 22px;
+    padding-bottom: 16px;
+    margin-bottom: 18px;
     border-bottom: 2px solid var(--accent);
   }
-
   .eyebrow {
-    margin: 0 0 8px;
-    font-size: 10px;
+    margin: 0 0 6px;
+    font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: .2em;
+    letter-spacing: .18em;
     color: var(--accent);
   }
-
   h1 {
     margin: 0;
-    font-size: clamp(30px, 5vw, 48px);
-    line-height: 1;
+    font-size: clamp(28px, 4.4vw, 44px);
+    line-height: .95;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: .1em;
+    letter-spacing: .08em;
   }
-
   .count {
     margin: 8px 0 0;
-    font-size: 11px;
+    font-size: 12px;
+    letter-spacing: .08em;
     text-transform: uppercase;
-    letter-spacing: .12em;
     color: var(--sub);
   }
-
   .joystick {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     padding: 0;
     background: none;
     border: 0;
     color: var(--fg);
-    font-family: var(--retro);
+    font: inherit;
     font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: .14em;
+    letter-spacing: .12em;
     cursor: pointer;
   }
-
   .base {
-    width: 52px;
-    height: 52px;
+    width: 46px;
+    height: 46px;
     border-radius: 50%;
     background: var(--panel);
     border: 2px solid var(--frame);
-    box-shadow: 0 4px 0 var(--frame);
     display: grid;
     place-items: center;
   }
-
   .stick {
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
     background: var(--accent);
-    border: 2px solid rgba(32,38,43,.65);
-    transform: translateY(-8px);
-    transition: transform 180ms ease;
+    transform: translateY(-6px);
+    transition: transform 160ms ease;
   }
-
-  .joystick[aria-checked="true"] .stick { transform: translateY(8px); }
-  .joystick:hover .base { border-color: var(--accent); }
+  .joystick[aria-checked="true"] .stick { transform: translateY(6px); }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: clamp(12px, 2vw, 22px);
-  }
-
-  a.game {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 4px 4px;
-    color: var(--fg);
-    text-decoration: none;
-    border-radius: 12px;
-  }
-
-  img {
-    display: block;
-    width: 100%;
-    aspect-ratio: 3 / 5;
-    object-fit: cover;
-    border: 1px solid var(--frame);
-    border-radius: 10px;
-    background: #fbf9f4;
-    box-shadow: 0 3px 0 var(--frame);
-    transition: transform 180ms ease, box-shadow 180ms ease;
-  }
-
-  a.game:hover img {
-    transform: translateY(-4px);
-    box-shadow: 0 7px 16px rgba(0,0,0,.28);
-  }
-
-  .name {
-    font-size: 13px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: .08em;
-    text-align: center;
-  }
-
-  a.game:hover .name { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
-
-  @media (max-width: 640px) {
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .marquee { align-items: flex-start; }
-  }
-
   .filters {
     display: flex;
-    flex-wrap: wrap;
     gap: 8px;
-    margin: 0 0 20px;
+    margin: 0 0 18px;
+    overflow-x: auto;
+    padding-bottom: 2px;
   }
   .filter {
+    flex: 0 0 auto;
     font: inherit;
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: .1em;
+    letter-spacing: .08em;
     padding: 8px 12px;
     min-height: 36px;
-    border: 2px solid var(--frame);
+    border: 1px solid var(--frame);
     border-radius: 999px;
     background: transparent;
     color: var(--sub);
@@ -213,17 +130,44 @@
   }
   .filter:hover { border-color: var(--accent); color: var(--fg); }
   .filter[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fffdfa; }
-  .game-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-  .tile { position: relative; width: 100%; }
-  .tile img { width: 100%; }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { transition-duration: 0.01ms !important; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    gap: 14px;
   }
-
-  /* Header controls removed from the arcade UI. */
-  #pauseBtn, button[aria-label*="Pause"], [data-action="pause"],
-  button.arcade-action, .tile-actions, .actions .share, .actions .like,
-  .actions .bookmark { display: none !important; }
+  a.game {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    color: var(--fg);
+    text-decoration: none;
+    background: var(--panel);
+    border: 1px solid var(--frame);
+    border-radius: 14px;
+    transition: transform 160ms ease, border-color 160ms ease;
+  }
+  a.game:hover { border-color: var(--accent); transform: translateY(-2px); }
+  a.game img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: 8px;
+    background: #fbf9f4;
+  }
+  .name {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    text-align: center;
+    text-wrap: balance;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+  }
 </style>
 </head>
 <body>
@@ -232,10 +176,11 @@
     <div>
       <p class="eyebrow">Offline arcade</p>
       <h1>Retro Arcade</h1>
+      <p class="count" id="count">26 games</p>
     </div>
-    <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle arcade lights">
+    <button id="lights" class="joystick" type="button" role="switch" aria-checked="false" aria-label="Toggle light and dark">
       <span class="base" aria-hidden="true"><span class="stick"></span></span>
-      <span id="lightLabel">Lights off</span>
+      <span id="lightLabel">Dark</span>
     </button>
   </header>
 
@@ -249,173 +194,68 @@
   </div>
 
   <main class="grid">
-    <div class="game-card" data-game="tetris" data-category="classics">
-      <div class="tile">
-        <a class="game" href="tetris/index.html"><img src="img/tetris.png" alt=""><span class="name">Tetris</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="snake" data-category="classics">
-      <div class="tile">
-        <a class="game" href="snake/index.html"><img src="img/snake.png" alt=""><span class="name">Snake</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="breakout" data-category="classics">
-      <div class="tile">
-        <a class="game" href="breakout/index.html"><img src="img/breakout.png" alt=""><span class="name">Breakout</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="invaders" data-category="classics">
-      <div class="tile">
-        <a class="game" href="invaders/index.html"><img src="img/space_invaders.png" alt=""><span class="name">Space Invaders</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="asteroids" data-category="classics">
-      <div class="tile">
-        <a class="game" href="asteroids/index.html"><img src="img/asteroids.png" alt=""><span class="name">Asteroids</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="pong" data-category="classics">
-      <div class="tile">
-        <a class="game" href="pong/index.html"><img src="img/pong1.png" alt=""><span class="name">Pong</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="frogger" data-category="classics">
-      <div class="tile">
-        <a class="game" href="frogger/index.html"><img src="img/frogger.png" alt=""><span class="name">Frogger</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="pacman" data-category="classics">
-      <div class="tile">
-        <a class="game" href="pacman/index.html"><img src="img/pacman.png" alt=""><span class="name">Pac-Man</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="2048" data-category="puzzle">
-      <div class="tile">
-        <a class="game" href="2048/index.html"><img src="img/2048.png" alt=""><span class="name">2048</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="simon" data-category="puzzle">
-      <div class="tile">
-        <a class="game" href="simon/index.html"><img src="img/simon.png" alt=""><span class="name">Simon</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="memory" data-category="puzzle">
-      <div class="tile">
-        <a class="game" href="memory/index.html"><img src="img/memory.webp" alt=""><span class="name">Memory</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="fifteen" data-category="puzzle">
-      <div class="tile">
-        <a class="game" href="fifteen/index.html"><img src="img/fifteen.webp" alt=""><span class="name">15 Puzzle</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="minesweeper" data-category="puzzle">
-      <div class="tile">
-        <a class="game" href="minesweeper/index.html"><img src="img/minesweeper.webp" alt=""><span class="name">Minesweeper</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="connect4" data-category="puzzle">
-      <div class="tile">
-        <a class="game" href="connect4/index.html"><img src="img/connect4.webp" alt=""><span class="name">Connect Four</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="sokoban" data-category="puzzle">
-      <div class="tile">
-        <a class="game" href="sokoban/index.html"><img src="img/sokoban.webp" alt=""><span class="name">Sokoban</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="skyhop" data-category="action">
-      <div class="tile">
-        <a class="game" href="skyhop/index.html"><img src="img/skyhop.webp" alt=""><span class="name">Sky Hop</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="whackamole" data-category="action">
-      <div class="tile">
-        <a class="game" href="whackamole/index.html"><img src="img/whackamole.webp" alt=""><span class="name">Whack-a-Mole</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="lunarlander" data-category="action">
-      <div class="tile">
-        <a class="game" href="lunarlander/index.html"><img src="img/lunarlander.webp" alt=""><span class="name">Lunar Lander</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="missilecommand" data-category="action">
-      <div class="tile">
-        <a class="game" href="missilecommand/index.html"><img src="img/missilecommand.webp" alt=""><span class="name">Missile Command</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="roadrider" data-category="racing">
-      <div class="tile">
-        <a class="game" href="roadrider/index.html"><img src="img/roadrider.webp" alt=""><span class="name">Road Rider</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="rallyrun" data-category="racing">
-      <div class="tile">
-        <a class="game" href="rallyrun/index.html"><img src="img/rallyrun.webp" alt=""><span class="name">Rally Run</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="highwayhero" data-category="racing">
-      <div class="tile">
-        <a class="game" href="highwayhero/index.html"><img src="img/highwayhero.webp" alt=""><span class="name">Highway Hero</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="slingshot" data-category="physics">
-      <div class="tile">
-        <a class="game" href="slingshot/index.html"><img src="img/slingshot.svg" alt=""><span class="name">Slingshot</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="pocketpool" data-category="physics">
-      <div class="tile">
-        <a class="game" href="pocketpool/index.html"><img src="img/pocketpool.svg" alt=""><span class="name">Pocket Pool</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="hillclimb" data-category="physics">
-      <div class="tile">
-        <a class="game" href="hillclimb/index.html"><img src="img/hillclimb.svg" alt=""><span class="name">Hill Climb Racer</span></a>
-        </div>
-    </div>
-    <div class="game-card" data-game="ropedrop" data-category="physics">
-      <div class="tile">
-        <a class="game" href="ropedrop/index.html"><img src="img/ropedrop.svg" alt=""><span class="name">Rope Drop</span></a>
-        </div>
-    </div>
+    <a class="game" data-category="classics" href="tetris/index.html"><img src="img/tetris.png" alt=""><span class="name">Tetris</span></a>
+    <a class="game" data-category="classics" href="snake/index.html"><img src="img/snake.png" alt=""><span class="name">Snake</span></a>
+    <a class="game" data-category="classics" href="breakout/index.html"><img src="img/breakout.png" alt=""><span class="name">Breakout</span></a>
+    <a class="game" data-category="classics" href="invaders/index.html"><img src="img/space_invaders.png" alt=""><span class="name">Space Invaders</span></a>
+    <a class="game" data-category="classics" href="asteroids/index.html"><img src="img/asteroids.png" alt=""><span class="name">Asteroids</span></a>
+    <a class="game" data-category="classics" href="pong/index.html"><img src="img/pong1.png" alt=""><span class="name">Pong</span></a>
+    <a class="game" data-category="classics" href="frogger/index.html"><img src="img/frogger.png" alt=""><span class="name">Frogger</span></a>
+    <a class="game" data-category="classics" href="pacman/index.html"><img src="img/pacman.png" alt=""><span class="name">Pac-Man</span></a>
+    <a class="game" data-category="puzzle" href="2048/index.html"><img src="img/2048.png" alt=""><span class="name">2048</span></a>
+    <a class="game" data-category="puzzle" href="simon/index.html"><img src="img/simon.png" alt=""><span class="name">Simon</span></a>
+    <a class="game" data-category="puzzle" href="memory/index.html"><img src="img/memory.webp" alt=""><span class="name">Memory</span></a>
+    <a class="game" data-category="puzzle" href="fifteen/index.html"><img src="img/fifteen.webp" alt=""><span class="name">15 Puzzle</span></a>
+    <a class="game" data-category="puzzle" href="minesweeper/index.html"><img src="img/minesweeper.webp" alt=""><span class="name">Minesweeper</span></a>
+    <a class="game" data-category="puzzle" href="connect4/index.html"><img src="img/connect4.webp" alt=""><span class="name">Connect Four</span></a>
+    <a class="game" data-category="puzzle" href="sokoban/index.html"><img src="img/sokoban.webp" alt=""><span class="name">Sokoban</span></a>
+    <a class="game" data-category="action" href="skyhop/index.html"><img src="img/skyhop.webp" alt=""><span class="name">Sky Hop</span></a>
+    <a class="game" data-category="action" href="whackamole/index.html"><img src="img/whackamole.webp" alt=""><span class="name">Whack-a-Mole</span></a>
+    <a class="game" data-category="action" href="lunarlander/index.html"><img src="img/lunarlander.webp" alt=""><span class="name">Lunar Lander</span></a>
+    <a class="game" data-category="action" href="missilecommand/index.html"><img src="img/missilecommand.webp" alt=""><span class="name">Missile Command</span></a>
+    <a class="game" data-category="racing" href="roadrider/index.html"><img src="img/roadrider.webp" alt=""><span class="name">Road Rider</span></a>
+    <a class="game" data-category="racing" href="rallyrun/index.html"><img src="img/rallyrun.webp" alt=""><span class="name">Rally Run</span></a>
+    <a class="game" data-category="racing" href="highwayhero/index.html"><img src="img/highwayhero.webp" alt=""><span class="name">Highway Hero</span></a>
+    <a class="game" data-category="physics" href="slingshot/index.html"><img src="img/slingshot.svg" alt=""><span class="name">Slingshot</span></a>
+    <a class="game" data-category="physics" href="pocketpool/index.html"><img src="img/pocketpool.svg" alt=""><span class="name">Pocket Pool</span></a>
+    <a class="game" data-category="physics" href="hillclimb/index.html"><img src="img/hillclimb.svg" alt=""><span class="name">Hill Climb Racer</span></a>
+    <a class="game" data-category="physics" href="ropedrop/index.html"><img src="img/ropedrop.svg" alt=""><span class="name">Rope Drop</span></a>
   </main>
 </div>
-
 <script>
 (() => {
   const KEY = "arcade.theme.v1";
   const btn = document.getElementById("lights");
   const label = document.getElementById("lightLabel");
-
   function setTheme(theme) {
     document.body.dataset.theme = theme;
-    const on = theme === "light";
-    btn.setAttribute("aria-checked", String(on));
-    label.textContent = on ? "Lights on" : "Lights off";
+    const light = theme === "light";
+    btn.setAttribute("aria-checked", String(light));
+    label.textContent = light ? "Light" : "Dark";
     try { localStorage.setItem(KEY, theme); } catch (_) {}
   }
-
   let saved = "dark";
   try { saved = localStorage.getItem(KEY) || "dark"; } catch (_) {}
   setTheme(saved === "light" ? "light" : "dark");
-
   btn.addEventListener("click", () => {
     setTheme(document.body.dataset.theme === "dark" ? "light" : "dark");
   });
 })();
-</script>
-<script>
 (() => {
-  const cards = Array.from(document.querySelectorAll(".game-card"));
+  const cards = Array.from(document.querySelectorAll("a.game"));
+  const count = document.getElementById("count");
   document.querySelectorAll(".filter").forEach(btn => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".filter").forEach(b => b.setAttribute("aria-pressed", "false"));
       btn.setAttribute("aria-pressed", "true");
       const f = btn.dataset.filter;
+      let n = 0;
       cards.forEach(card => {
-        card.style.display = (f === "all" || card.dataset.category === f) ? "" : "none";
+        const show = f === "all" || card.dataset.category === f;
+        card.hidden = !show;
+        if (show) n += 1;
       });
+      count.textContent = n + (n === 1 ? " game" : " games");
     });
   });
 })();
